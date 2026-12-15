@@ -1,7 +1,7 @@
 interface:
   display_name: "Preuickbot"
-  short_description: "可选 HEJ 或本人写法，转译中英混写、查原意并对比复测新增标蓝"
+  short_description: "按 HEJ 或本人语气衔接上下文，修复歧义后复核写法，支持标蓝对比"
   icon_small: "./assets/preuickbot.svg"
   icon_large: "./assets/preuickbot.svg"
   brand_color: "#111111"
-  default_prompt: "用 $preuickbot 帮我改英文论文，每轮先让我选内置 HEJ 写法或重新学习我的写法，遇到会影响原意的地方请主动告诉我。"
+  default_prompt: "用 $preuickbot 改英文论文，先让我选 HEJ 或学习我的写法，结合上下文改句，修复有依据的歧义后再按同一写法过一遍，并告诉我重大问题。"

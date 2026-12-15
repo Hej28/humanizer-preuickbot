@@ -21,7 +21,9 @@ You can also think of it as using AI to learn how you write and help lower your 
 
 Preuickbot is a writing skill for Codex. You can use my writing style or teach it your own. It asks how you would write a sentence, then uses your answer to revise similar passages. You can answer in English, Chinese or a mix of both.
 
-It also checks for changes in meaning. For example, if you wrote that you *used* 30 samples and a revision says you had 30 samples *left*, it will ask you to check the wording.
+Before I change a sentence, I want to know what came before it and what the next sentence needs from it. If I replace a model name with “it”, can you still tell which model collected the data? Sometimes repeating the name is the most natural thing to do. The same goes for numbers. If I write that we used 30 samples, I might have had more than 30 left to choose from.
+
+Preuickbot reads the passage again after editing. If the original makes the meaning clear, it fixes the ambiguity and gives the sentence one more pass in your style. If either of two readings could be right, it keeps your words and points out the question.
 
 ## One paper, three reports
 

@@ -48,7 +48,7 @@ python3 scripts/new_marks.py earlier-report.pdf earlier.pdf later-report.pdf lat
 python3 scripts/review.py edits.json --html comparison.html > review.json
 ```
 
-输出包含总数、改动数和需逐项检查的编号。返回码 1 表示存在差异，2 表示输入或写入错误。不要为消掉提示改动原话。数词变数字、复述模型名、删掉重复单位都可能触发检查。逐项确认数值属于哪组，复查小数位、正负号、区间、分母、比较方向、方法归属、引用顺序与支撑关系。`protect` 对照区分大小写的字串出现次数，适合单位、特殊术语、路径或公式。脚本无法确认语义、原始数据或实际排入文件的内容。最终导出后还要从文件回读检查。
+输出包含总数、改动数和需逐项检查的编号。返回码 1 表示仍有事项需核对，2 表示输入或写入错误。不要为消掉提示改动原话。数词变数字、复述模型名、删掉重复单位都可能触发检查。逐项确认数值属于哪组，复查小数位、正负号、区间、分母、比较方向、方法归属、引用顺序与支撑关系。`protect` 对照区分大小写的字串出现次数，适合单位、特殊术语、路径或公式。脚本无法确认语义、原始数据或实际排入文件的内容。最终导出后还要从文件回读检查。
 
 页面默认离线可用，能搜索和筛选。粉色标原句不同部分，绿色标新词，黄色提示 which。对照和高亮只放核对副本里。复测轮的左边始终用对应的上一版，别误用最初稿子。
 
@@ -58,6 +58,26 @@ python3 scripts/review.py edits.json --html comparison.html > review.json
 
 `review.py` 可在“核对原意”里提示几种容易出错的改法，例如新增一个表示剩余的数量、用 it 引出可能有两个主体的操作、另一次实验突然用 both 开头、把固定参数改成修理模型。它只检查有限的英文措辞。出现提示后先看原稿、上下句和表格。无需为消除提示改字，没触发提示也仍需通读。人工确认有重大问题后才填写 `meaning`。
 
+### 连读上下文和复核修复
+
+短句直接在对话里完成[段落复核](context.md)，不用让作者填表。全文有改句清单时，给依赖上下文的片段加 `context`。左右两侧分别填同版真实邻句，某侧在文首或文末可填空字符串。若邻句也在清单里，用 `{"ref":"编号"}` 指向它。不要假定清单里相邻两行在正文里也相邻。清单缺前后文就回原稿找，确实拿不到时省去该字段并说明限制。
+
+这组演示里，方法段已明确采集者是 M。只在实际做了最小修复时填 `meaning.repair`，将按本轮写法复改的结果放进 `after`。两者可以相同。待确认、锁定或作者指定原话只记建议。上下文和改稿记录留在本机。
+
+```json
+[
+  {"id":"S1","before":"We built M to collect readings and N to predict the temperature.","after":"We built M to collect readings and N to predict the temperature.","locked":true},
+  {"id":"S2","before":"Then we let it collect the readings from 6 rooms.","after":"And then we let M collect the readings from 6 rooms.","context":{"left":{"ref":"S1"},"right":{"ref":"S3"}},"meaning":{"risk":"it 靠近 N，容易把采集者读成 N。","intent":"方法段说明 M 采集，N 做预测。","suggestion":"把 it 指明为 M。","repair":"Then we let M collect the readings from 6 rooms."}},
+  {"id":"S3","before":"These readings were checked by us before training N.","after":"We checked these readings before training N."}
+]
+```
+
+1. 运行 `python3 scripts/review.py edits.json > pass.json`。查看输出的 `context`，分别连读改前和拟定稿的三段文字，再回整段核实。引用邻句时，程序会分别取其 `before` 和 `after`。显示用的空格不参与正文替换。
+2. 对已修复处，按本轮作者的样本复改并通读。若还要改字，更新清单后重新查看。确认当前版本读得通、指代唯一、数据和写法无误后，编辑才把该处 `recheck` 中的 `key` 记入同一条记录的 `meaning.checked`。保留疑点时不要填写。此步骤由编辑完成，不交给作者，不批量自动确认。
+3. 再运行 `python3 scripts/review.py edits.json --html final-comparison.html > final-check.json`。筛选“连读上下文”或“已复核修复”。目标、所引用邻句或依据有变化时，旧记录失效，回看衔接再确认。对未列入清单的邻句或更远的段落，仍需回文件复读。修复标记不会消除数字、引用、保护词等独立提示。
+
+程序只能核对这段文字是否对应编辑复读过的版本。没有邻句、锁定原话、仍待确认或复核后有变动时，保留警告。稿件里有重大问题须在对话中交代，不能仅用程序返回值判定语义已经正确。
+
 ### 重大歧义
 
 语义由编辑结合上下文判断。显著影响表达时给记录添加 `meaning` 对象，含 `risk`、`intent` 和 `suggestion` 三个非空字符串。分别记录可能的误读、原意或仍待确认的问题、保留作者口吻的最小建议。例如下句被锁定，建议不应覆盖原话。
@@ -66,7 +86,7 @@ python3 scripts/review.py edits.json --html comparison.html > review.json
 [{"id":"R1-P3-2","page":"第 3 页","before":"We tested the second model. It generated the data.","after":"We tested the second model. It generated the data.","locked":true,"meaning":{"risk":"It 紧接第二个模型，读者会以为它生成了数据。","intent":"方法段说第一个模型生成数据，第二个模型用它训练。","suggestion":"The first model generated the data for the second one."}}]
 ```
 
-即使未改，`review.py` 也会将这些记录加入“重大歧义”筛选与核对清单。脚本只展示编辑写明的判断，不能推断未标出的语义。最终还要在对话里主动说明。提示和建议不得混入干净稿。
+待确认的问题即使未改，`review.py` 也会将这些记录加入“重大歧义待核”筛选与核对清单。脚本只展示编辑写明的判断，不能推断未标出的语义。最终还要在对话里主动说明。提示和建议不得混入干净稿。
 
 ## 替换与排版
 
